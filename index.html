@@ -1306,7 +1306,22 @@ function initSteps(box) {
     if (e.key === 'ArrowLeft') { e.preventDefault(); show(i - 1); }
     if (e.key === 'ArrowRight') { e.preventDefault(); show(i + 1); }
   });
+  // 再保险一层：把每一步里同一位置的面板撑到所有步骤里最大的尺寸。
+  // 这样即使某一步的内容变多，面板也不会变宽、不会被挤到下一行，换行（窄屏时）在每一步都完全一样。
+  let fitted = false;
+  const fit = () => {
+    if (fitted || !box.offsetWidth) return;
+    const parts = frames.map(f => [...f.querySelectorAll('.vz-row > *')]);
+    if (parts.some(p => p.length !== parts[0].length)) { fitted = true; return; }
+    parts.forEach(p => p.forEach(el => { el.style.minWidth = el.style.minHeight = ''; }));
+    const w = [], h = [];
+    parts.forEach(p => p.forEach((el, k) => { w[k] = Math.max(w[k] || 0, el.offsetWidth); h[k] = Math.max(h[k] || 0, el.offsetHeight); }));
+    parts.forEach(p => p.forEach((el, k) => { el.style.boxSizing = 'border-box'; el.style.minWidth = w[k] + 'px'; el.style.minHeight = h[k] + 'px'; }));
+    fitted = true;
+  };
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { fit(); if (fitted) ro.disconnect(); }); ro.observe(box); }
   show(0);
+  fit();
 }
 const mdHtml = src => md(src).innerHTML;
 
